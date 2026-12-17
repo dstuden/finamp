@@ -126,6 +126,9 @@ class PlaybackHistoryService {
             );
             //TODO handle reporting track changes based on history changes, as that is more reliable
             onTrackChanged(currentItem, currentState, prevItem, prevState);
+          } else if (currentState.playing) {
+            _playbackHistoryServiceLogger.fine("Handling new queue starting with ${currentItem.item.title}");
+            _updatePlaybackInfo(playbackData: generatePlaybackProgressInfoFromState(currentItem, currentState));
           }
         }
         // handle events that don't change the current track (e.g. loop, pause, seek, etc.)
