@@ -310,6 +310,18 @@ abstract class JellyfinApi extends ChopperService {
     @Body() ClientCapabilities clientCapabilities,
   );
 
+  @FactoryConverter(request: JsonConverter.requestFactory, response: JsonConverter.responseFactory<dynamic, dynamic>)
+  @GET(path: "/SyncPlay/List")
+  Future<dynamic> getSyncPlayGroups();
+
+  @FactoryConverter(request: JsonConverter.requestFactory)
+  @POST(path: "/SyncPlay/{request}")
+  Future<dynamic> syncPlayRequest(@Path() String request, @Body() Map<String, dynamic> body);
+
+  @FactoryConverter(request: JsonConverter.requestFactory, response: JsonConverter.responseFactory<dynamic, dynamic>)
+  @GET(path: "/GetUtcTime")
+  Future<dynamic> getUtcTime();
+
   @FactoryConverter(request: JsonConverter.requestFactory)
   @POST(path: "/Sessions/Playing")
   Future<dynamic> startPlayback(@Body() PlaybackProgressInfo playbackProgressInfo);

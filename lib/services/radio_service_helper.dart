@@ -15,6 +15,7 @@ import 'package:finamp/services/item_helper.dart';
 import 'package:finamp/services/jellyfin_api_helper.dart';
 import 'package:finamp/services/music_player_background_task.dart';
 import 'package:finamp/services/queue_service.dart';
+import 'package:finamp/services/sync_play_service.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -30,6 +31,7 @@ final _radioRandom = Random();
 
 /// Returns the amount of tracks that are needed to fill up the radio queue
 int calculateRadioTracksNeeded() {
+  if (GetIt.instance<SyncPlayService>().isActive) return 0;
   // fetch enough (10 or more) tracks of at least ~2 minutes to fill the entire precache buffer
   final minUpcomingRadioTracks = max(10, FinampSettingsHelper.finampSettings.bufferDuration.inMinutes ~/ 2);
   final queueService = GetIt.instance<QueueService>();

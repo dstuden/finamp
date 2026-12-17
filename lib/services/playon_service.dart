@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get_it/get_it.dart';
 import 'package:logging/logging.dart';
+import 'package:rxdart/rxdart.dart';
 import 'package:web_socket_channel/io.dart';
 
 import '../../services/finamp_settings_helper.dart';
@@ -20,6 +21,7 @@ import '../../services/jellyfin_api_helper.dart';
 import '../../services/music_player_background_task.dart';
 import '../models/music_slices.dart';
 import 'finamp_user_helper.dart';
+import 'sync_play_service.dart';
 
 final _playOnServiceLogger = Logger("PlayOnService");
 final _finampUserHelper = GetIt.instance<FinampUserHelper>();
@@ -34,7 +36,9 @@ enum SocketState { disconnected, connecting, connected }
 
 class PlayOnService {
   // If the websocket connection to the server is established
-  SocketState socketState = SocketState.disconnected;
+  final socketStates = BehaviorSubject.seeded(SocketState.disconnected);
+  SocketState get socketState => socketStates.value;
+  set socketState(SocketState state) => socketStates.add(state);
   // If a remote client is controlling the session
   bool isControlled = false;
   // If pending connections should be cancelled and the socket closed
@@ -46,19 +50,7 @@ class PlayOnService {
     _playOnServiceLogger.info("Initializing PlayOn service");
 
     // Turn on/off when offline mode is toggled
-    var settingsListener = FinampSettingsHelper.finampSettingsListener;
-    settingsListener.addListener(() async {
-      if (socketState != SocketState.disconnected && FinampSettingsHelper.finampSettings.isOffline) {
-        _playOnServiceLogger.info("Offline mode enabled, closing PlayOn listener now");
-        closeListener();
-      } else if (!FinampSettingsHelper.finampSettings.enablePlayon) {
-        if (socketState != SocketState.disconnected) {
-          closeListener();
-        }
-      } else if (FinampSettingsHelper.finampSettings.enablePlayon && socketState == SocketState.disconnected) {
-        await startListener();
-      }
-    });
+    FinampSettingsHelper.finampSettingsListener.addListener(refreshListener);
 
     //!!! not working, context is null during initialization
     // GetIt.instance<ProviderContainer>()
@@ -85,7 +77,7 @@ class PlayOnService {
       onRestart: () {},
       onHide: () {},
       onShow: () {
-        if (socketState == SocketState.disconnected && FinampSettingsHelper.finampSettings.enablePlayon) {
+        if (socketState == SocketState.disconnected && _wantsSocket) {
           _playOnServiceLogger.info("App in foreground and visible, attempting to reconnect.");
           _startReconnectionLoop();
         }
@@ -96,68 +88,81 @@ class PlayOnService {
     await startListener();
   }
 
+  bool get _wantsSocket =>
+      !FinampSettingsHelper.finampSettings.isOffline &&
+      (FinampSettingsHelper.finampSettings.enablePlayon || GetIt.instance<SyncPlayService>().wantsSocket);
+
+  Future<void> refreshListener() async {
+    if (socketState != SocketState.disconnected && !_wantsSocket) {
+      _playOnServiceLogger.info("PlayOn listener no longer needed, closing it now");
+      closeListener();
+    } else if (socketState == SocketState.disconnected && _wantsSocket) {
+      await startListener();
+    }
+  }
+
   Future<void> startListener() async {
     abortConnect = false;
     try {
-      if (!FinampSettingsHelper.finampSettings.isOffline &&
-          FinampSettingsHelper.finampSettings.enablePlayon &&
-          _finampUserHelper.currentUser != null) {
+      if (_wantsSocket && _finampUserHelper.currentUser != null) {
         assert(socketState == SocketState.disconnected);
         _playOnServiceLogger.info("Attempting to start PlayOn listener");
         socketState = SocketState.connecting;
 
-        await _jellyfinApiHelper.updateCapabilitiesFull(
-          ClientCapabilities(
-            supportsMediaControl: true,
-            supportsPersistentIdentifier: true,
-            playableMediaTypes: ["Audio"],
-            supportedCommands: [
-              "MoveUp",
-              "MoveDown",
-              "MoveLeft",
-              "MoveRight",
-              "PageUp",
-              "PageDown",
-              "PreviousLetter",
-              "NextLetter",
-              "ToggleOsd",
-              "ToggleContextMenu",
-              "Select",
-              "Back",
-              "TakeScreenshot",
-              "SendKey",
-              "SendString",
-              "GoHome",
-              "GoToSettings",
-              "VolumeUp",
-              "VolumeDown",
-              "Mute",
-              "Unmute",
-              "ToggleMute",
-              "SetVolume",
-              "SetAudioStreamIndex",
-              "SetSubtitleStreamIndex",
-              "ToggleFullscreen",
-              "DisplayContent",
-              "GoToSearch",
-              "DisplayMessage",
-              "SetRepeatMode",
-              "ChannelUp",
-              "ChannelDown",
-              "Guide",
-              "ToggleStats",
-              "PlayMediaSource",
-              "PlayTrailers",
-              "SetShuffleQueue",
-              "PlayState",
-              "PlayNext",
-              "ToggleOsdMenu",
-              "Play",
-              "SetMaxStreamingBitrate",
-              "SetPlaybackOrder",
-            ],
-          ),
-        );
+        if (FinampSettingsHelper.finampSettings.enablePlayon) {
+          await _jellyfinApiHelper.updateCapabilitiesFull(
+            ClientCapabilities(
+              supportsMediaControl: true,
+              supportsPersistentIdentifier: true,
+              playableMediaTypes: ["Audio"],
+              supportedCommands: [
+                "MoveUp",
+                "MoveDown",
+                "MoveLeft",
+                "MoveRight",
+                "PageUp",
+                "PageDown",
+                "PreviousLetter",
+                "NextLetter",
+                "ToggleOsd",
+                "ToggleContextMenu",
+                "Select",
+                "Back",
+                "TakeScreenshot",
+                "SendKey",
+                "SendString",
+                "GoHome",
+                "GoToSettings",
+                "VolumeUp",
+                "VolumeDown",
+                "Mute",
+                "Unmute",
+                "ToggleMute",
+                "SetVolume",
+                "SetAudioStreamIndex",
+                "SetSubtitleStreamIndex",
+                "ToggleFullscreen",
+                "DisplayContent",
+                "GoToSearch",
+                "DisplayMessage",
+                "SetRepeatMode",
+                "ChannelUp",
+                "ChannelDown",
+                "Guide",
+                "ToggleStats",
+                "PlayMediaSource",
+                "PlayTrailers",
+                "SetShuffleQueue",
+                "PlayState",
+                "PlayNext",
+                "ToggleOsdMenu",
+                "Play",
+                "SetMaxStreamingBitrate",
+                "SetPlaybackOrder",
+              ],
+            ),
+          );
+        }
         if (abortConnect) {
           socketState = SocketState.disconnected;
           return;
@@ -231,7 +236,7 @@ class PlayOnService {
       onDone: () {
         _keepaliveSubscription?.cancel();
         socketState = SocketState.disconnected;
-        if (!FinampSettingsHelper.finampSettings.isOffline && FinampSettingsHelper.finampSettings.enablePlayon) {
+        if (_wantsSocket) {
           _playOnServiceLogger.warning("WebSocket connection closed, attempting to reconnect");
           _startReconnectionLoop();
         }
@@ -323,6 +328,12 @@ class PlayOnService {
                 unawaited(GlobalSnackbar.navigatorState?.maybePop());
                 break;
             }
+            break;
+          case "SyncPlayCommand":
+            GetIt.instance<SyncPlayService>().handleCommand(request['Data'] as Map<String, dynamic>);
+            break;
+          case "SyncPlayGroupUpdate":
+            GetIt.instance<SyncPlayService>().handleGroupUpdate(request['Data'] as Map<String, dynamic>);
             break;
           case "UserDataChanged":
             var item = await _jellyfinApiHelper.getItemById(

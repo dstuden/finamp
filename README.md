@@ -33,6 +33,7 @@ Finamp comes with a bunch of features, but here are the ones we think are **most
 - Lyrics Support
 - Audio volume normalization (aka "ReplayGain")
 - Android Auto & CarPlay support
+- Listen together with other Jellyfin clients in SyncPlay groups
 - Integration with [AudioMuse](https://github.com/NeptuneHub/AudioMuse-AI) for sonic analysis and improved mixes
 - [Desktop support](#other-installation-methods)
 - Support for the tracking your listening via the [Playback Reporting](https://jellyfin.org/docs/general/server/plugins/#playback-reporting) plugin, even when you are offline!

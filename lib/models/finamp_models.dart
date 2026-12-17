@@ -1019,6 +1019,9 @@ class FinampSettings {
   /// when adding to queue and we will cancel auto-restore for queues over this size.
   int? playerQueueLimit;
 
+  @HiveField(167)
+  String? syncPlayGroupId;
+
   static Future<FinampSettings> create() async {
     final downloadLocation = await DownloadLocation.create(
       name: DownloadLocation.internalStorageName,

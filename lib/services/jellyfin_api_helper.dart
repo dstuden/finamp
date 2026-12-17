@@ -22,6 +22,7 @@ import 'package:path_provider/path_provider.dart';
 import '../models/finamp_models.dart' as finamp_models;
 import '../models/finamp_models.dart' hide ContentType;
 import '../models/jellyfin_models.dart';
+import '../models/sync_play_models.dart';
 import '../setup_logging.dart';
 import 'downloads_service.dart';
 import 'downloads_service_backend.dart';
@@ -850,6 +851,22 @@ class JellyfinApiHelper {
   Future<void> updateCapabilitiesFull(ClientCapabilities capabilities) async {
     assert(_verifyCallable());
     await jellyfinApi.updateCapabilitiesFull(capabilities);
+  }
+
+  Future<List<SyncPlayGroup>> getSyncPlayGroups() async {
+    assert(_verifyCallable());
+    final response = await jellyfinApi.getSyncPlayGroups() as List<dynamic>;
+    return [for (final group in response) SyncPlayGroup.fromJson(group as Map<String, dynamic>)];
+  }
+
+  Future<void> syncPlayRequest(String request, [Map<String, dynamic> body = const {}]) async {
+    assert(_verifyCallable());
+    await jellyfinApi.syncPlayRequest(request, body);
+  }
+
+  Future<SyncPlayUtcTime> getUtcTime() async {
+    assert(_verifyCallable());
+    return SyncPlayUtcTime.fromJson(await jellyfinApi.getUtcTime() as Map<String, dynamic>);
   }
 
   /// Tells the Jellyfin server that playback has started

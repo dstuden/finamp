@@ -23,6 +23,7 @@ import 'package:finamp/services/media_item_art_uri_helper.dart';
 import 'package:finamp/services/music_player_background_task.dart';
 import 'package:finamp/services/playback_history_service.dart';
 import 'package:finamp/services/radio_service_helper.dart';
+import 'package:finamp/services/sync_play_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
@@ -54,6 +55,7 @@ class QueueService {
   final _queuesBox = Hive.box<FinampStorableQueueInfo>("Queues");
   final _providers = GetIt.instance<ProviderContainer>();
   final _finampUserHelper = GetIt.instance<FinampUserHelper>();
+  final _syncPlayService = GetIt.instance<SyncPlayService>();
 
   // internal state
 
@@ -894,6 +896,20 @@ class QueueService {
         throw "nextUpLength is longer than available items! ($nextUpLength >= ${itemList.length - initialIndex})";
       }
 
+      if (_syncPlayService.isActive) {
+        if (!isRestoredQueue) {
+          await _syncPlayService.requestNewQueue(
+            itemList.map((item) => item.id),
+            initialIndex,
+            initialSeekPosition ?? Duration.zero,
+            shuffled: order == FinampPlaybackOrder.shuffled,
+            loopMode: _loopMode,
+            play: beginPlaying,
+          );
+        }
+        return;
+      }
+
       _queueServiceLogger.info("Replacing whole queue with ${itemList.length} items.");
 
       if (!isRestoredQueue) {
@@ -946,20 +962,7 @@ class QueueService {
       }
       await _audioHandler.clearFinampQueueItems();
 
-      try {
-        // block _buildQueueFromNativePlayerQueue until both new sequence
-        // and intial index have been applied.
-        _activeInitialIndex = initialIndex;
-        await _audioHandler.setQueueItems(
-          newItems,
-          initialIndex: initialIndex,
-          preload: true,
-          shuffleOrder: _shuffleOrder,
-          initialPosition: initialSeekPosition ?? Duration.zero,
-        );
-      } finally {
-        _activeInitialIndex = null;
-      }
+      await _setNativeQueue(newItems, initialIndex, initialSeekPosition ?? Duration.zero);
 
       //!!! keep this roughly here so the player screen opens to the correct track, but doesn't seem laggy
       if (beginPlaying) {
@@ -1028,6 +1031,7 @@ class QueueService {
 
   Future<void> stopAndClearQueue() async {
     queueServiceLogger.info("Stopping playback");
+    if (_syncPlayService.isActive) await _syncPlayService.leaveGroup();
 
     archiveSavedQueue();
     if (_savedQueueState.isPending) {
@@ -1067,6 +1071,8 @@ class QueueService {
     } else {
       items = baseSlice.items;
     }
+
+    if (_syncPlayService.isActive) return _syncPlayService.requestQueue(items, next: false);
 
     try {
       if (_savedQueueState.isPending) {
@@ -1111,6 +1117,8 @@ class QueueService {
     } else {
       items = baseSlice.items;
     }
+
+    if (_syncPlayService.isActive) return _syncPlayService.requestQueue(items, next: true);
 
     try {
       if (_savedQueueState.isPending) {
@@ -1157,6 +1165,8 @@ class QueueService {
       items = baseSlice.items;
     }
 
+    if (_syncPlayService.isActive) return _syncPlayService.requestQueue(items, next: true);
+
     try {
       if (_savedQueueState.isPending) {
         _savedQueueState = SavedQueueState.saving;
@@ -1193,6 +1203,7 @@ class QueueService {
     QueueItemSource source,
     int previousItems,
   ) async {
+    if (_syncPlayService.isActive) return _syncPlayService.requestQueue(items, next: false);
     if (_audioHandler.audioSources.isEmpty) {
       assert(
         false,
@@ -1247,6 +1258,7 @@ class QueueService {
   }
 
   Future<void> removeAtOffset(int offset) async {
+    if (_syncPlayService.isActive) return _syncPlayService.requestRemove([_itemAtOffset(offset).id]);
     int adjustedQueueIndex = getActualIndexByLinearIndex(_currentQueueIndex + offset);
 
     await _audioHandler.removeFinampQueueItemAt(adjustedQueueIndex);
@@ -1299,6 +1311,11 @@ class QueueService {
       return _startSlicePlayback(slice: slice);
     }
 
+    if (_syncPlayService.isActive) {
+      await _syncPlayService.requestRemove([..._queueNextUp, ..._queue].map((item) => item.id));
+      return addToQueue(slice);
+    }
+
     final upcomingCount = _queueNextUp.length + _queue.length;
 
     archiveSavedQueue();
@@ -1344,6 +1361,9 @@ class QueueService {
 
   Future<void> reorderByOffset(int oldOffset, int newOffset) async {
     _queueServiceLogger.fine("Reordering queue item at offset $oldOffset to offset $newOffset");
+    if (_syncPlayService.isActive) {
+      return _syncPlayService.requestMove(_itemAtOffset(oldOffset).id, _currentQueueIndex + newOffset);
+    }
 
     if (playbackOrder == FinampPlaybackOrder.shuffled) {
       final newShuffleOrder = [..._shuffleOrder.indices];
@@ -1486,6 +1506,10 @@ class QueueService {
   double get playbackPitch => _playbackPitch;
 
   set loopMode(FinampLoopMode mode) {
+    if (_syncPlayService.isActive) {
+      unawaited(_syncPlayService.requestRepeatMode(mode));
+      return;
+    }
     _loopMode = mode;
 
     _loopModeStream.add(mode);
@@ -1510,6 +1534,7 @@ class QueueService {
   FinampLoopMode get loopMode => _loopMode;
 
   Future<void> setPlaybackOrder(FinampPlaybackOrder order, {List<int>? shuffleOrder}) async {
+    if (_syncPlayService.isActive) return _syncPlayService.requestShuffle(order == FinampPlaybackOrder.shuffled);
     _playbackOrder = order;
     _queueServiceLogger.fine("Playback order set to $order");
 
@@ -1543,7 +1568,7 @@ class QueueService {
   FinampPlaybackOrder get playbackOrder => _playbackOrder;
 
   Future<void> togglePlaybackOrder() {
-    if (_playbackOrder == FinampPlaybackOrder.shuffled) {
+    if (_playbackOrderStream.value == FinampPlaybackOrder.shuffled) {
       return setPlaybackOrder(FinampPlaybackOrder.linear);
     } else {
       return setPlaybackOrder(FinampPlaybackOrder.shuffled);
@@ -1574,6 +1599,106 @@ class QueueService {
     } else {
       loopMode = FinampLoopMode.all;
     }
+  }
+
+  void showSyncPlayModes({required FinampLoopMode loopMode, required bool shuffled}) {
+    _loopMode = loopMode;
+    _loopModeStream.add(loopMode);
+    _playbackOrderStream.add(shuffled ? FinampPlaybackOrder.shuffled : FinampPlaybackOrder.linear);
+  }
+
+  void restoreLocalModes() {
+    loopMode = FinampSettingsHelper.finampSettings.loopMode;
+    _playbackOrderStream.add(_playbackOrder);
+  }
+
+  FinampQueueItem _itemAtOffset(int offset) =>
+      _audioHandler.sequenceState.sequence[_currentQueueIndex + offset].tag as FinampQueueItem;
+
+  Future<void> _setNativeQueue(List<FinampQueueItem> items, int initialIndex, Duration initialPosition) async {
+    try {
+      // block _buildQueueFromNativePlayerQueue until both new sequence
+      // and intial index have been applied.
+      _activeInitialIndex = initialIndex;
+      await _audioHandler.setQueueItems(
+        items,
+        initialIndex: initialIndex,
+        preload: true,
+        shuffleOrder: _shuffleOrder,
+        initialPosition: initialPosition,
+      );
+    } finally {
+      _activeInitialIndex = null;
+    }
+  }
+
+  Future<void> mirrorSyncPlayQueue(
+    List<FinampQueueItem> items, {
+    required FinampQueueItem? playerCurrent,
+    required int currentIndex,
+    required Duration? position,
+    required QueueItemSource source,
+  }) async {
+    if (_playbackOrder != FinampPlaybackOrder.linear) {
+      _playbackOrder = FinampPlaybackOrder.linear;
+      await _audioHandler.setShuffleMode(AudioServiceShuffleMode.none);
+    }
+    if (_audioHandler.playbackState.value.repeatMode != AudioServiceRepeatMode.none) {
+      await _audioHandler.setRepeatMode(AudioServiceRepeatMode.none);
+    }
+
+    final playerItems = _audioHandler.sequenceState.sequence.map((source) => source.tag as FinampQueueItem).toList();
+    final playerIndex = playerCurrent == null ? -1 : playerItems.indexOf(playerCurrent);
+    final anchor = playerIndex < 0 ? -1 : items.indexOf(playerCurrent!);
+
+    if (anchor < 0) {
+      archiveSavedQueue();
+      _savedQueueState = SavedQueueState.saving;
+      await _setNativeQueue(items, currentIndex, position ?? Duration.zero);
+      _order = FinampQueueOrder(
+        items: items,
+        originalSource: source,
+        linearOrder: List.generate(items.length, (index) => index),
+        shuffledOrder: [],
+        sourceLibrary: null,
+      );
+    } else {
+      final bool changedAfter;
+      final bool changedBefore;
+      _activeInitialIndex = anchor;
+      try {
+        changedAfter = await _replaceQueueRange(
+          playerIndex + 1,
+          playerItems.sublist(playerIndex + 1),
+          items.sublist(anchor + 1),
+        );
+        changedBefore = await _replaceQueueRange(0, playerItems.sublist(0, playerIndex), items.sublist(0, anchor));
+      } finally {
+        _activeInitialIndex = null;
+      }
+      final moves = anchor != currentIndex || position != null;
+      if (moves) await _audioHandler.seekLocally(position ?? Duration.zero, index: currentIndex);
+      if (!changedAfter && !changedBefore && !moves) return;
+    }
+    _buildQueueFromNativePlayerQueue(indexOverride: currentIndex);
+  }
+
+  Future<bool> _replaceQueueRange(int start, List<FinampQueueItem> oldItems, List<FinampQueueItem> newItems) async {
+    var prefix = 0;
+    while (prefix < oldItems.length && prefix < newItems.length && oldItems[prefix].id == newItems[prefix].id) {
+      prefix++;
+    }
+    var suffix = 0;
+    while (suffix < oldItems.length - prefix &&
+        suffix < newItems.length - prefix &&
+        oldItems[oldItems.length - 1 - suffix].id == newItems[newItems.length - 1 - suffix].id) {
+      suffix++;
+    }
+    final removed = oldItems.length - prefix - suffix;
+    final added = newItems.length - prefix - suffix;
+    if (removed > 0) await _audioHandler.removeFinampQueueItemRange(start + prefix, start + prefix + removed);
+    if (added > 0) await _audioHandler.insertFinampQueueItems(start + prefix, newItems.sublist(prefix, prefix + added));
+    return removed > 0 || added > 0;
   }
 
   Logger get queueServiceLogger => _queueServiceLogger;

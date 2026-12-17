@@ -57,6 +57,7 @@ import 'package:finamp/services/offline_listen_helper.dart';
 import 'package:finamp/services/playback_history_service.dart';
 import 'package:finamp/services/playon_service.dart';
 import 'package:finamp/services/queue_service.dart';
+import 'package:finamp/services/sync_play_service.dart';
 import 'package:finamp/services/theme_provider.dart';
 import 'package:finamp/services/tray_service.dart';
 import 'package:finamp/services/ui_overlay_setter_observer.dart';
@@ -301,6 +302,7 @@ Future<void> _setupDownloadsHelper() async {
 }
 
 Future<void> _setupPlayOnService() async {
+  GetIt.instance.registerSingleton(SyncPlayService());
   final playOnService = PlayOnService();
   GetIt.instance.registerSingleton(playOnService);
   GetIt.instance<FinampUserHelper>().runUserHook(playOnService.initialize);
@@ -517,6 +519,7 @@ Future<void> _setupPlaybackServices() async {
 
   // Begin to restore queue
   unawaited(queueService.performInitialQueueLoad().catchError((dynamic x) => GlobalSnackbar.error(x)));
+  GetIt.instance<FinampUserHelper>().runUserHook(GetIt.instance<SyncPlayService>().initialize);
 }
 
 /// Migrates the old DownloadLocations list to a map

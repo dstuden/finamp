@@ -28,6 +28,7 @@ import 'package:rxdart/rxdart.dart';
 import 'android_auto_helper.dart';
 import 'finamp_settings_helper.dart';
 import 'metadata_provider.dart';
+import 'sync_play_service.dart';
 
 enum FadeDirection { fadeIn, fadeOut, none }
 
@@ -127,6 +128,7 @@ class PlayerVolumeController {
 /// can control music.
 class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, QueueHandler {
   final _androidAutoHelper = GetIt.instance<AndroidAutoHelper>();
+  final _syncPlayService = GetIt.instance<SyncPlayService>();
 
   AppLocalizations? _appLocalizations;
 
@@ -611,8 +613,21 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
   /// Fully dispose the player instance.  Should only be called during app shutdown.
   Future<void> dispose() => _player.dispose();
 
+  Future<void> playLocally() async {
+    await _volume.setFadeVolume(1.0);
+    return _player.play();
+  }
+
+  Future<void> pauseLocally() => _player.pause();
+
+  Future<void> seekLocally(Duration position, {int? index}) => _player.seek(position, index: index);
+
   @override
   Future<void> play({bool disableFade = false}) async {
+    if (_syncPlayService.isActive) {
+      if (!_shouldIgnorePlayPauseAfterRecentSkip) await _syncPlayService.requestUnpause();
+      return;
+    }
     _audioServiceBackgroundTaskLogger.info(
       "play() start: disableFade=$disableFade, playing=${_player.playing}, fadeDirection=${fadeState.value.fadeDirection}, currentIndex=${_player.currentIndex}, position=${_player.position}",
     );
@@ -640,8 +655,7 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
     if (!disableFade && FinampSettingsHelper.finampSettings.audioFadeInDuration > Duration.zero) {
       return fadeInAndPlay();
     } else {
-      await _volume.setFadeVolume(1.0);
-      return _player.play();
+      return playLocally();
     }
   }
 
@@ -662,6 +676,10 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
 
   @override
   Future<void> pause({bool disableFade = false}) async {
+    if (_syncPlayService.isActive) {
+      if (!_shouldIgnorePlayPauseAfterRecentSkip) await _syncPlayService.requestPause();
+      return;
+    }
     _audioServiceBackgroundTaskLogger.info(
       "pause() start: disableFade=$disableFade, playing=${_player.playing}, fadeDirection=${fadeState.value.fadeDirection}, currentIndex=${_player.currentIndex}, position=${_player.position}",
     );
@@ -778,6 +796,7 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
   Future<void> stop() async {
     try {
       _audioServiceBackgroundTaskLogger.info("Audio service received stop command");
+      if (_syncPlayService.isActive) await _syncPlayService.leaveGroup();
 
       if (FinampSettingsHelper.finampSettings.clearQueueOnStopEvent) {
         await GetIt.instance<QueueService>().stopAndClearQueue();
@@ -806,6 +825,7 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
   }
 
   Future<void> handleEndOfQueue() async {
+    if (_syncPlayService.isActive) return _syncPlayService.onQueueCompleted();
     try {
       _audioServiceBackgroundTaskLogger.info("Queue completed.");
       // A full stop will trigger a re-shuffle with an unshuffled first
@@ -838,6 +858,9 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
       "skipToPrevious() start: forceSkip=$forceSkip, playing=${_player.playing}, fadeDirection=${fadeState.value.fadeDirection}, hasPrevious=${_player.hasPrevious}, loopMode=${_player.loopMode}, currentIndex=${_player.currentIndex}, position=${_player.position}",
     );
     _lastSkipCommandAt = DateTime.now();
+    if (_syncPlayService.isActive) {
+      return _syncPlayService.requestPrevious(restart: !forceSkip && _player.position.inSeconds >= 5);
+    }
     bool doSkip = true;
 
     try {
@@ -874,6 +897,7 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
       "skipToNext() start: playing=${_player.playing}, fadeDirection=${fadeState.value.fadeDirection}, hasNext=${_player.hasNext}, loopMode=${_player.loopMode}, currentIndex=${_player.currentIndex}, position=${_player.position}",
     );
     _lastSkipCommandAt = DateTime.now();
+    if (_syncPlayService.isActive) return _syncPlayService.requestNext();
     try {
       if (_player.loopMode == LoopMode.one || !_player.hasNext) {
         // if the user manually skips to the next track, they probably want to actually skip to the next track
@@ -890,6 +914,7 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
 
   Future<void> skipByOffset(int offset) async {
     _audioServiceBackgroundTaskLogger.fine("skipping by offset: $offset");
+    if (_syncPlayService.isActive) return _syncPlayService.requestSkipBy(offset);
 
     try {
       int queueIndex = _player.shuffleModeEnabled
@@ -920,6 +945,7 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
 
   Future<void> skipToIndex(int index) async {
     _audioServiceBackgroundTaskLogger.fine("skipping to index: $index");
+    if (_syncPlayService.isActive) return _syncPlayService.requestSkipTo(index);
 
     try {
       await _player.seek(Duration.zero, index: _player.shuffleModeEnabled ? shuffleIndices[index] : index);
@@ -931,6 +957,7 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
 
   @override
   Future<void> seek(Duration position) async {
+    if (_syncPlayService.isActive) return _syncPlayService.requestSeek(position);
     try {
       await _player.seek(position);
     } catch (e) {
@@ -1342,6 +1369,7 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
   double get volume => (_volume._internalVolume * 100).roundToDouble() / 100;
   bool get paused => !_player.playing;
   Duration get playbackPosition => _player.position;
+  Duration? get trackDuration => _player.duration;
 
   void onQueueServiceAvailable() {
     // Moved here because currentTrackMetadataProvider depends on queueService

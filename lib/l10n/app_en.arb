@@ -3956,5 +3956,79 @@
             }
         }
     },
-    "queueRestoreCancel": "Cancel Restore"
+    "queueRestoreCancel": "Cancel Restore",
+    "syncPlayTitle": "Listen Together",
+    "@syncPlayTitle": {
+        "description": "Title of the SyncPlay menu, where you join or create a group that plays the same music in sync with other Jellyfin clients"
+    },
+    "syncPlayNewGroup": "New Group",
+    "@syncPlayNewGroup": {
+        "description": "Menu entry that creates a SyncPlay group from the current queue"
+    },
+    "syncPlayLeaveGroup": "Leave Group",
+    "@syncPlayLeaveGroup": {
+        "description": "Menu entry that leaves the current SyncPlay group"
+    },
+    "syncPlayJoin": "Join",
+    "@syncPlayJoin": {
+        "description": "Snackbar action that joins an available SyncPlay group"
+    },
+    "syncPlayDefaultGroupName": "{user}'s group",
+    "@syncPlayDefaultGroupName": {
+        "description": "Name of a new SyncPlay group",
+        "placeholders": {
+            "user": {
+                "type": "String",
+                "example": "Alice"
+            }
+        }
+    },
+    "syncPlayJoinedGroup": "Joined {group}",
+    "@syncPlayJoinedGroup": {
+        "description": "Snackbar shown after joining a SyncPlay group",
+        "placeholders": {
+            "group": {
+                "type": "String",
+                "example": "Alice's group"
+            }
+        }
+    },
+    "syncPlayGroupAvailable": "{group} is listening together",
+    "@syncPlayGroupAvailable": {
+        "description": "Snackbar offering to join a SyncPlay group that exists on the server",
+        "placeholders": {
+            "group": {
+                "type": "String",
+                "example": "Alice's group"
+            }
+        }
+    },
+    "syncPlayUserJoined": "{user} joined the group",
+    "@syncPlayUserJoined": {
+        "description": "Snackbar shown when someone joins the SyncPlay group",
+        "placeholders": {
+            "user": {
+                "type": "String",
+                "example": "Alice"
+            }
+        }
+    },
+    "syncPlayUserLeft": "{user} left the group",
+    "@syncPlayUserLeft": {
+        "description": "Snackbar shown when someone leaves the SyncPlay group",
+        "placeholders": {
+            "user": {
+                "type": "String",
+                "example": "Alice"
+            }
+        }
+    },
+    "syncPlayGroupEnded": "The group has ended",
+    "@syncPlayGroupEnded": {
+        "description": "Snackbar shown when the SyncPlay group no longer exists on the server"
+    },
+    "syncPlayLibraryAccessDenied": "You can't access everything this group is playing",
+    "@syncPlayLibraryAccessDenied": {
+        "description": "Snackbar shown when the server refuses to let you join a SyncPlay group because of library permissions"
+    }
 }

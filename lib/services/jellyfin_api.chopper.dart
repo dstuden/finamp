@@ -518,6 +518,45 @@ final class _$JellyfinApi extends JellyfinApi {
   }
 
   @override
+  Future<dynamic> getSyncPlayGroups() async {
+    final Uri $url = Uri.parse('/SyncPlay/List');
+    final Request $request = Request('GET', $url, client.baseUrl);
+    final Response<dynamic> $response = await client.send<dynamic, dynamic>(
+      $request,
+      requestConverter: JsonConverter.requestFactory,
+      responseConverter: JsonConverter.responseFactory,
+    );
+    return $response.bodyOrThrow;
+  }
+
+  @override
+  Future<dynamic> syncPlayRequest(
+    String request,
+    Map<String, dynamic> body,
+  ) async {
+    final Uri $url = Uri.parse('/SyncPlay/${request}');
+    final $body = body;
+    final Request $request = Request('POST', $url, client.baseUrl, body: $body);
+    final Response<dynamic> $response = await client.send<dynamic, dynamic>(
+      $request,
+      requestConverter: JsonConverter.requestFactory,
+    );
+    return $response.bodyOrThrow;
+  }
+
+  @override
+  Future<dynamic> getUtcTime() async {
+    final Uri $url = Uri.parse('/GetUtcTime');
+    final Request $request = Request('GET', $url, client.baseUrl);
+    final Response<dynamic> $response = await client.send<dynamic, dynamic>(
+      $request,
+      requestConverter: JsonConverter.requestFactory,
+      responseConverter: JsonConverter.responseFactory,
+    );
+    return $response.bodyOrThrow;
+  }
+
+  @override
   Future<dynamic> startPlayback(
     PlaybackProgressInfo playbackProgressInfo,
   ) async {
