@@ -1039,11 +1039,9 @@ packages:
   just_audio:
     dependency: "direct main"
     description:
-      path: just_audio
-      ref: "10f7a32c85cc07e6669a18263aaf8d1153b2ba31"
-      resolved-ref: "10f7a32c85cc07e6669a18263aaf8d1153b2ba31"
-      url: "https://github.com/finamp-app/just_audio.git"
-    source: git
+      path: "../just_audio/just_audio"
+      relative: true
+    source: path
     version: "0.10.6"
   just_audio_media_kit:
     dependency: "direct main"

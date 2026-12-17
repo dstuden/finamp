@@ -35,10 +35,7 @@ dependencies:
   just_audio:
     # TODO switch back to official just_audio once https://github.com/ryanheise/just_audio/pull/1555 is merged
     # Also need exoplayer updated to 1.11.0
-    git:
-      url: https://github.com/finamp-app/just_audio.git
-      ref: 10f7a32c85cc07e6669a18263aaf8d1153b2ba31
-      path: just_audio
+    path: ../just_audio/just_audio
   just_audio_media_kit:
     git:
       url: https://github.com/Komodo5197/just_audio_media_kit.git
