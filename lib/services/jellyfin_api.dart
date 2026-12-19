@@ -311,12 +311,20 @@ abstract class JellyfinApi extends ChopperService {
   );
 
   @FactoryConverter(request: JsonConverter.requestFactory, response: JsonConverter.responseFactory<dynamic, dynamic>)
-  @GET(path: "/SyncPlay/List")
-  Future<dynamic> getSyncPlayGroups();
+  @GET(path: "/ListenTogether/Groups")
+  Future<dynamic> getListenGroups();
 
-  @FactoryConverter(request: JsonConverter.requestFactory)
-  @POST(path: "/SyncPlay/{request}")
-  Future<dynamic> syncPlayRequest(@Path() String request, @Body() Map<String, dynamic> body);
+  @FactoryConverter(request: JsonConverter.requestFactory, response: JsonConverter.responseFactory<dynamic, dynamic>)
+  @POST(path: "/ListenTogether/Groups")
+  Future<dynamic> createListenGroup(@Body() Map<String, dynamic> body);
+
+  @FactoryConverter(request: JsonConverter.requestFactory, response: JsonConverter.responseFactory<dynamic, dynamic>)
+  @GET(path: "/ListenTogether/Groups/{groupId}")
+  Future<dynamic> getListenGroup(@Path() String groupId);
+
+  @FactoryConverter(request: JsonConverter.requestFactory, response: JsonConverter.responseFactory<dynamic, dynamic>)
+  @POST(path: "/ListenTogether/Groups/{groupId}/{command}")
+  Future<dynamic> listenGroupCommand(@Path() String groupId, @Path() String command, @Body() Map<String, dynamic> body);
 
   @FactoryConverter(request: JsonConverter.requestFactory, response: JsonConverter.responseFactory<dynamic, dynamic>)
   @GET(path: "/GetUtcTime")

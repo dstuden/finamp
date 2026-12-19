@@ -1371,9 +1371,17 @@ extension FinampSetters on FinampSettingsHelper {
     ).put("FinampSettings", finampSettingsTemp);
   }
 
-  static void setSyncPlayGroupId(String? newSyncPlayGroupId) {
+  static void setListenGroupId(String? newListenGroupId) {
     FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
-    finampSettingsTemp.syncPlayGroupId = newSyncPlayGroupId;
+    finampSettingsTemp.listenGroupId = newListenGroupId;
+    Hive.box<FinampSettings>(
+      "FinampSettings",
+    ).put("FinampSettings", finampSettingsTemp);
+  }
+
+  static void setListenOutputDelayMs(int newListenOutputDelayMs) {
+    FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
+    finampSettingsTemp.listenOutputDelayMs = newListenOutputDelayMs;
     Hive.box<FinampSettings>(
       "FinampSettings",
     ).put("FinampSettings", finampSettingsTemp);
@@ -1841,8 +1849,10 @@ extension FinampSettingsProviderSelectors on StreamProvider<FinampSettings> {
   );
   ProviderListenable<int?> get playerQueueLimit => finampSettingsProvider
       .select((value) => value.requireValue.playerQueueLimit);
-  ProviderListenable<String?> get syncPlayGroupId => finampSettingsProvider
-      .select((value) => value.requireValue.syncPlayGroupId);
+  ProviderListenable<String?> get listenGroupId => finampSettingsProvider
+      .select((value) => value.requireValue.listenGroupId);
+  ProviderListenable<int> get listenOutputDelayMs => finampSettingsProvider
+      .select((value) => value.requireValue.listenOutputDelayMs);
   ProviderListenable<DownloadProfile> get downloadTranscodingProfile =>
       finampSettingsProvider.select(
         (value) => value.requireValue.downloadTranscodingProfile,

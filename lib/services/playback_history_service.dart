@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:finamp/services/discord_rpc.dart';
+import 'package:finamp/services/listen_together_service.dart';
 import 'package:finamp/services/music_player_background_task.dart';
 import 'package:finamp/services/playon_service.dart';
 import 'package:finamp/services/queue_service.dart';
@@ -26,6 +27,7 @@ class PlaybackHistoryService {
   final _offlineListenLogHelper = GetIt.instance<OfflineListenLogHelper>();
   final _playbackHistoryServiceLogger = Logger("PlaybackHistoryService");
   final _playOnService = GetIt.instance<PlayOnService>();
+  final _listenTogetherService = GetIt.instance<ListenTogetherService>();
 
   // internal state
 
@@ -385,6 +387,7 @@ class PlaybackHistoryService {
       }
       return;
     }
+    if (_listenTogetherService.isActive) return;
 
     jellyfin_models.PlaybackProgressInfo? previousTrackPlaybackData;
     if (shouldReportPreviousTrack) {
@@ -444,7 +447,7 @@ class PlaybackHistoryService {
     PlaybackState currentState,
     PlaybackState? previousState,
   ) async {
-    if (FinampSettingsHelper.finampSettings.isOffline) {
+    if (FinampSettingsHelper.finampSettings.isOffline || _listenTogetherService.isActive) {
       return;
     }
 
@@ -494,6 +497,7 @@ class PlaybackHistoryService {
   }
 
   Future<void> reportPlaybackStopped() async {
+    if (_listenTogetherService.isActive) return;
     final playbackInfo = generateGenericPlaybackProgressInfo();
     if (playbackInfo != null) {
       final playbackStopTime = DateTime.now();
@@ -516,7 +520,7 @@ class PlaybackHistoryService {
   }
 
   Future<void> _updatePlaybackInfo({jellyfin_models.PlaybackProgressInfo? playbackData}) async {
-    if (FinampSettingsHelper.finampSettings.isOffline) {
+    if (FinampSettingsHelper.finampSettings.isOffline || _listenTogetherService.isActive) {
       return;
     }
     final playbackInfo = playbackData ?? generateGenericPlaybackProgressInfo();
@@ -538,7 +542,7 @@ class PlaybackHistoryService {
   }
 
   Future<void> _updateQueueInfo() async {
-    if (FinampSettingsHelper.finampSettings.isOffline) {
+    if (FinampSettingsHelper.finampSettings.isOffline || _listenTogetherService.isActive) {
       return;
     }
     final playbackInfo = generateGenericPlaybackProgressInfo(includeNowPlayingQueue: true, force: true);

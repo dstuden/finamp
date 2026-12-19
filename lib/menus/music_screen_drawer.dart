@@ -7,7 +7,7 @@ import 'package:finamp/components/MusicScreen/offline_mode_switch_list_tile.dart
 import 'package:finamp/components/MusicScreen/view_list_tile.dart';
 import 'package:finamp/components/finamp_icon.dart';
 import 'package:finamp/l10n/app_localizations.dart';
-import 'package:finamp/menus/sync_play_menu.dart';
+import 'package:finamp/menus/listen_together_menu.dart';
 import 'package:finamp/models/finamp_models.dart';
 import 'package:finamp/screens/downloads_screen.dart';
 import 'package:finamp/screens/logs_screen.dart';
@@ -17,8 +17,8 @@ import 'package:finamp/screens/settings_screen.dart';
 import 'package:finamp/services/downloads_service.dart';
 import 'package:finamp/services/finamp_settings_helper.dart';
 import 'package:finamp/services/finamp_user_helper.dart';
+import 'package:finamp/services/listen_together_service.dart';
 import 'package:finamp/services/server_info_provider.dart';
-import 'package:finamp/services/sync_play_service.dart';
 import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -145,14 +145,12 @@ class MusicScreenDrawer extends ConsumerWidget {
                             padding: EdgeInsets.only(left: 2.0, right: 12.0),
                             child: Icon(TablerIcons.users_group, size: 20.0),
                           ),
-                          title: Text(context.l10n.syncPlayTitle, style: TextStyle(fontSize: 15.0)),
-                          subtitle: switch (ref.watch(
-                            syncPlayGroupProvider.select((group) => group.valueOrNull?.groupName),
-                          )) {
+                          title: Text(context.l10n.listenTogetherTitle, style: TextStyle(fontSize: 15.0)),
+                          subtitle: switch (ref.watch(listenGroupProvider.select((group) => group.valueOrNull?.name))) {
                             final groupName? => Text(groupName),
                             null => null,
                           },
-                          onTap: () => showSyncPlayMenu(context),
+                          onTap: () => showListenTogetherMenu(context),
                           dense: true,
                         ),
                       ListTile(

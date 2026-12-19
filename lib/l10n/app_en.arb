@@ -3957,25 +3957,25 @@
         }
     },
     "queueRestoreCancel": "Cancel Restore",
-    "syncPlayTitle": "Listen Together",
-    "@syncPlayTitle": {
-        "description": "Title of the SyncPlay menu, where you join or create a group that plays the same music in sync with other Jellyfin clients"
+    "listenTogetherTitle": "Listen Together",
+    "@listenTogetherTitle": {
+        "description": "Title of the Listen Together menu, where you join or create a group that plays the same music in sync on several devices"
     },
-    "syncPlayNewGroup": "New Group",
-    "@syncPlayNewGroup": {
-        "description": "Menu entry that creates a SyncPlay group from the current queue"
+    "listenTogetherNewGroup": "New Group",
+    "@listenTogetherNewGroup": {
+        "description": "Menu entry that creates a Listen Together group from the current queue"
     },
-    "syncPlayLeaveGroup": "Leave Group",
-    "@syncPlayLeaveGroup": {
-        "description": "Menu entry that leaves the current SyncPlay group"
+    "listenTogetherLeaveGroup": "Leave Group",
+    "@listenTogetherLeaveGroup": {
+        "description": "Menu entry that leaves the current Listen Together group"
     },
-    "syncPlayJoin": "Join",
-    "@syncPlayJoin": {
-        "description": "Snackbar action that joins an available SyncPlay group"
+    "listenTogetherJoin": "Join",
+    "@listenTogetherJoin": {
+        "description": "Snackbar action that joins an available Listen Together group"
     },
-    "syncPlayDefaultGroupName": "{user}'s group",
-    "@syncPlayDefaultGroupName": {
-        "description": "Name of a new SyncPlay group",
+    "listenTogetherDefaultGroupName": "{user}'s group",
+    "@listenTogetherDefaultGroupName": {
+        "description": "Name of a new Listen Together group",
         "placeholders": {
             "user": {
                 "type": "String",
@@ -3983,9 +3983,9 @@
             }
         }
     },
-    "syncPlayJoinedGroup": "Joined {group}",
-    "@syncPlayJoinedGroup": {
-        "description": "Snackbar shown after joining a SyncPlay group",
+    "listenTogetherJoinedGroup": "Joined {group}",
+    "@listenTogetherJoinedGroup": {
+        "description": "Snackbar shown after joining a Listen Together group",
         "placeholders": {
             "group": {
                 "type": "String",
@@ -3993,9 +3993,9 @@
             }
         }
     },
-    "syncPlayGroupAvailable": "{group} is listening together",
-    "@syncPlayGroupAvailable": {
-        "description": "Snackbar offering to join a SyncPlay group that exists on the server",
+    "listenTogetherGroupAvailable": "{group} is listening together",
+    "@listenTogetherGroupAvailable": {
+        "description": "Snackbar offering to join a Listen Together group that exists on the server",
         "placeholders": {
             "group": {
                 "type": "String",
@@ -4003,9 +4003,9 @@
             }
         }
     },
-    "syncPlayUserJoined": "{user} joined the group",
-    "@syncPlayUserJoined": {
-        "description": "Snackbar shown when someone joins the SyncPlay group",
+    "listenTogetherUserJoined": "{user} joined the group",
+    "@listenTogetherUserJoined": {
+        "description": "Snackbar shown when someone joins the Listen Together group",
         "placeholders": {
             "user": {
                 "type": "String",
@@ -4013,9 +4013,9 @@
             }
         }
     },
-    "syncPlayUserLeft": "{user} left the group",
-    "@syncPlayUserLeft": {
-        "description": "Snackbar shown when someone leaves the SyncPlay group",
+    "listenTogetherUserLeft": "{user} left the group",
+    "@listenTogetherUserLeft": {
+        "description": "Snackbar shown when someone leaves the Listen Together group",
         "placeholders": {
             "user": {
                 "type": "String",
@@ -4023,12 +4023,30 @@
             }
         }
     },
-    "syncPlayGroupEnded": "The group has ended",
-    "@syncPlayGroupEnded": {
-        "description": "Snackbar shown when the SyncPlay group no longer exists on the server"
+    "listenTogetherGroupEnded": "The group has ended",
+    "@listenTogetherGroupEnded": {
+        "description": "Snackbar shown when the Listen Together group no longer exists on the server"
     },
-    "syncPlayLibraryAccessDenied": "You can't access everything this group is playing",
-    "@syncPlayLibraryAccessDenied": {
-        "description": "Snackbar shown when the server refuses to let you join a SyncPlay group because of library permissions"
+    "listenTogetherReplaced": "This device joined the group from another connection",
+    "@listenTogetherReplaced": {
+        "description": "Snackbar shown when another app install with the same device ID took over this device's place in the Listen Together group"
+    },
+    "listenTogetherPlayHereOnly": "Play Here Only",
+    "@listenTogetherPlayHereOnly": {
+        "description": "Menu entry that plays the group's audio on this device and silences every other device in the group"
+    },
+    "listenTogetherOutputDelay": "Output Delay",
+    "@listenTogetherOutputDelay": {
+        "description": "Setting in the Listen Together menu that shifts this device's audio to match the others, for example to make up for Bluetooth delay"
+    },
+    "listenTogetherOutputDelayValue": "{milliseconds} ms",
+    "@listenTogetherOutputDelayValue": {
+        "description": "Value of the Listen Together output delay setting",
+        "placeholders": {
+            "milliseconds": {
+                "type": "int",
+                "example": "120"
+            }
+        }
     }
 }

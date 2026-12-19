@@ -8,6 +8,7 @@ import 'package:finamp/services/downloads_service.dart';
 import 'package:finamp/services/data_source_service.dart';
 import 'package:finamp/services/finamp_user_helper.dart';
 import 'package:finamp/services/jellyfin_api_helper.dart';
+import 'package:finamp/services/listen_together_service.dart';
 import 'package:finamp/services/playon_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get_it/get_it.dart';
@@ -97,6 +98,7 @@ Future<void> _reconnectPlayOnService() async {
     return;
   }
   await playOnService.reconnectAfterNetworkChange();
+  GetIt.instance<ListenTogetherService>().reconnect();
 }
 
 void _schedulePlayOnReconnect() {

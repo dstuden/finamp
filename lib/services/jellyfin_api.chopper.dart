@@ -518,8 +518,8 @@ final class _$JellyfinApi extends JellyfinApi {
   }
 
   @override
-  Future<dynamic> getSyncPlayGroups() async {
-    final Uri $url = Uri.parse('/SyncPlay/List');
+  Future<dynamic> getListenGroups() async {
+    final Uri $url = Uri.parse('/ListenTogether/Groups');
     final Request $request = Request('GET', $url, client.baseUrl);
     final Response<dynamic> $response = await client.send<dynamic, dynamic>(
       $request,
@@ -530,16 +530,43 @@ final class _$JellyfinApi extends JellyfinApi {
   }
 
   @override
-  Future<dynamic> syncPlayRequest(
-    String request,
-    Map<String, dynamic> body,
-  ) async {
-    final Uri $url = Uri.parse('/SyncPlay/${request}');
+  Future<dynamic> createListenGroup(Map<String, dynamic> body) async {
+    final Uri $url = Uri.parse('/ListenTogether/Groups');
     final $body = body;
     final Request $request = Request('POST', $url, client.baseUrl, body: $body);
     final Response<dynamic> $response = await client.send<dynamic, dynamic>(
       $request,
       requestConverter: JsonConverter.requestFactory,
+      responseConverter: JsonConverter.responseFactory,
+    );
+    return $response.bodyOrThrow;
+  }
+
+  @override
+  Future<dynamic> getListenGroup(String groupId) async {
+    final Uri $url = Uri.parse('/ListenTogether/Groups/${groupId}');
+    final Request $request = Request('GET', $url, client.baseUrl);
+    final Response<dynamic> $response = await client.send<dynamic, dynamic>(
+      $request,
+      requestConverter: JsonConverter.requestFactory,
+      responseConverter: JsonConverter.responseFactory,
+    );
+    return $response.bodyOrThrow;
+  }
+
+  @override
+  Future<dynamic> listenGroupCommand(
+    String groupId,
+    String command,
+    Map<String, dynamic> body,
+  ) async {
+    final Uri $url = Uri.parse('/ListenTogether/Groups/${groupId}/${command}');
+    final $body = body;
+    final Request $request = Request('POST', $url, client.baseUrl, body: $body);
+    final Response<dynamic> $response = await client.send<dynamic, dynamic>(
+      $request,
+      requestConverter: JsonConverter.requestFactory,
+      responseConverter: JsonConverter.responseFactory,
     );
     return $response.bodyOrThrow;
   }

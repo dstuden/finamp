@@ -158,6 +158,7 @@ class DefaultSettings {
   static const bufferDisableSizeConstraints = false;
   static const bufferDurationSeconds = 600;
   static const bufferSizeMegabytes = 50;
+  static const listenOutputDelayMs = 0;
   static const tabOrder = [
     ContentType.home,
     ContentType.albums,
@@ -369,6 +370,7 @@ class FinampSettings {
     this.bufferDisableSizeConstraints = DefaultSettings.bufferDisableSizeConstraints,
     this.bufferDurationSeconds = DefaultSettings.bufferDurationSeconds,
     this.bufferSizeMegabytes = DefaultSettings.bufferSizeMegabytes,
+    this.listenOutputDelayMs = DefaultSettings.listenOutputDelayMs,
     required this.tabSortBy,
     required this.tabSortOrder,
     this.loopMode = DefaultSettings.loopMode,
@@ -1019,8 +1021,11 @@ class FinampSettings {
   /// when adding to queue and we will cancel auto-restore for queues over this size.
   int? playerQueueLimit;
 
-  @HiveField(167)
-  String? syncPlayGroupId;
+  @HiveField(169)
+  String? listenGroupId;
+
+  @HiveField(168, defaultValue: DefaultSettings.listenOutputDelayMs)
+  int listenOutputDelayMs;
 
   static Future<FinampSettings> create() async {
     final downloadLocation = await DownloadLocation.create(

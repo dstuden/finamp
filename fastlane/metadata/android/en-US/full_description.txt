@@ -23,7 +23,7 @@ Finamp comes with a bunch of features, including these:
   - Choose between shuffling or playing in order
   - Choose if you want to play now, add to "Next Up", or after everything else
 - Android Auto & Apple CarPlay support
-- Listen together with other Jellyfin clients in SyncPlay groups
+- Listen together with other Finamp users through the Listen Together Jellyfin plugin, and choose which devices play the audio
 - Desktop & Tablet Support with a split-screen layout
 - A Customizable Home Tab
 - List views & grid views with adjustable density

@@ -134,6 +134,9 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
         bufferSizeMegabytes: fields[79] == null
             ? 50
             : (fields[79] as num).toInt(),
+        listenOutputDelayMs: fields[168] == null
+            ? 0
+            : (fields[168] as num).toInt(),
         tabSortBy: fields[20] == null
             ? {}
             : (fields[20] as Map).cast<ContentType, SortBy>(),
@@ -489,13 +492,13 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
           ? RadioMode.similar
           : fields[141] as RadioMode
       ..playerQueueLimit = (fields[166] as num?)?.toInt()
-      ..syncPlayGroupId = fields[167] as String?;
+      ..listenGroupId = fields[169] as String?;
   }
 
   @override
   void write(BinaryWriter writer, FinampSettings obj) {
     writer
-      ..writeByte(156)
+      ..writeByte(157)
       ..writeByte(0)
       ..write(obj.isOffline)
       ..writeByte(1)
@@ -806,8 +809,10 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
       ..write(obj.followRedirects)
       ..writeByte(166)
       ..write(obj.playerQueueLimit)
-      ..writeByte(167)
-      ..write(obj.syncPlayGroupId);
+      ..writeByte(168)
+      ..write(obj.listenOutputDelayMs)
+      ..writeByte(169)
+      ..write(obj.listenGroupId);
   }
 
   @override

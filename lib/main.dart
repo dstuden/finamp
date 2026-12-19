@@ -51,13 +51,13 @@ import 'package:finamp/services/ios_helpers.dart';
 import 'package:finamp/services/item_by_id_provider.dart';
 import 'package:finamp/services/item_helper.dart';
 import 'package:finamp/services/keep_screen_on_helper.dart';
+import 'package:finamp/services/listen_together_service.dart';
 import 'package:finamp/services/music_providers.dart';
 import 'package:finamp/services/network_manager.dart';
 import 'package:finamp/services/offline_listen_helper.dart';
 import 'package:finamp/services/playback_history_service.dart';
 import 'package:finamp/services/playon_service.dart';
 import 'package:finamp/services/queue_service.dart';
-import 'package:finamp/services/sync_play_service.dart';
 import 'package:finamp/services/theme_provider.dart';
 import 'package:finamp/services/tray_service.dart';
 import 'package:finamp/services/ui_overlay_setter_observer.dart';
@@ -302,7 +302,7 @@ Future<void> _setupDownloadsHelper() async {
 }
 
 Future<void> _setupPlayOnService() async {
-  GetIt.instance.registerSingleton(SyncPlayService());
+  GetIt.instance.registerSingleton(ListenTogetherService());
   final playOnService = PlayOnService();
   GetIt.instance.registerSingleton(playOnService);
   GetIt.instance<FinampUserHelper>().runUserHook(playOnService.initialize);
@@ -519,7 +519,7 @@ Future<void> _setupPlaybackServices() async {
 
   // Begin to restore queue
   unawaited(queueService.performInitialQueueLoad().catchError((dynamic x) => GlobalSnackbar.error(x)));
-  GetIt.instance<FinampUserHelper>().runUserHook(GetIt.instance<SyncPlayService>().initialize);
+  GetIt.instance<FinampUserHelper>().runUserHook(GetIt.instance<ListenTogetherService>().initialize);
 }
 
 /// Migrates the old DownloadLocations list to a map

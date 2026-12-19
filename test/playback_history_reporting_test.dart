@@ -7,6 +7,7 @@ import 'package:finamp/models/jellyfin_models.dart';
 import 'package:finamp/models/locale_adapter.dart';
 import 'package:finamp/models/theme_mode_adapter.dart';
 import 'package:finamp/services/jellyfin_api_helper.dart';
+import 'package:finamp/services/listen_together_service.dart';
 import 'package:finamp/services/music_player_background_task.dart';
 import 'package:finamp/services/offline_listen_helper.dart';
 import 'package:finamp/services/playback_history_service.dart';
@@ -105,12 +106,18 @@ class FakePlayOn extends Fake implements PlayOnService {
 
 class FakeOfflineListens extends Fake implements OfflineListenLogHelper {}
 
+class FakeListenTogether extends Fake implements ListenTogetherService {
+  @override
+  bool isActive = false;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory directory;
   late FakeAudio audio;
   late FakeQueue queue;
   late RecordingApi api;
+  late FakeListenTogether listenTogether;
 
   setUpAll(() => FlutterDiscordRPC.initialize('history-test').ignore());
 
@@ -146,11 +153,13 @@ void main() {
     audio = FakeAudio();
     queue = FakeQueue();
     api = RecordingApi();
+    listenTogether = FakeListenTogether();
     GetIt.instance
       ..registerSingleton<MusicPlayerBackgroundTask>(audio)
       ..registerSingleton<QueueService>(queue)
       ..registerSingleton<JellyfinApiHelper>(api)
       ..registerSingleton<PlayOnService>(FakePlayOn())
+      ..registerSingleton<ListenTogetherService>(listenTogether)
       ..registerSingleton<OfflineListenLogHelper>(FakeOfflineListens());
     PlaybackHistoryService();
     await pumpEventQueue();
@@ -202,5 +211,15 @@ void main() {
 
     await play([track('first'), track('second')], index: 1);
     expect(api.reports.where((report) => report.startsWith('start')), ['start second']);
+  });
+
+  test('leaves reporting to the server while in a listening group', () async {
+    listenTogether.isActive = true;
+    await play([track('first'), track('second')]);
+    audio.emit(position: const Duration(minutes: 1));
+    await pumpEventQueue();
+    await play([track('first'), track('second')], index: 1);
+    await clearQueue();
+    expect(api.reports, isEmpty);
   });
 }

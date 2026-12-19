@@ -22,7 +22,7 @@ import 'package:path_provider/path_provider.dart';
 import '../models/finamp_models.dart' as finamp_models;
 import '../models/finamp_models.dart' hide ContentType;
 import '../models/jellyfin_models.dart';
-import '../models/sync_play_models.dart';
+import '../models/listen_together_models.dart';
 import '../setup_logging.dart';
 import 'downloads_service.dart';
 import 'downloads_service_backend.dart';
@@ -853,20 +853,37 @@ class JellyfinApiHelper {
     await jellyfinApi.updateCapabilitiesFull(capabilities);
   }
 
-  Future<List<SyncPlayGroup>> getSyncPlayGroups() async {
+  Future<List<ListenGroupSummary>> getListenGroups() async {
     assert(_verifyCallable());
-    final response = await jellyfinApi.getSyncPlayGroups() as List<dynamic>;
-    return [for (final group in response) SyncPlayGroup.fromJson(group as Map<String, dynamic>)];
+    final response = await jellyfinApi.getListenGroups() as List<dynamic>;
+    return [for (final group in response) ListenGroupSummary.fromJson(group as Map<String, dynamic>)];
   }
 
-  Future<void> syncPlayRequest(String request, [Map<String, dynamic> body = const {}]) async {
+  Future<ListenGroup> createListenGroup(String name) async {
     assert(_verifyCallable());
-    await jellyfinApi.syncPlayRequest(request, body);
+    return ListenGroup.fromJson(await jellyfinApi.createListenGroup({"Name": name}) as Map<String, dynamic>);
   }
 
-  Future<SyncPlayUtcTime> getUtcTime() async {
+  Future<ListenGroup> getListenGroup(String groupId) async {
     assert(_verifyCallable());
-    return SyncPlayUtcTime.fromJson(await jellyfinApi.getUtcTime() as Map<String, dynamic>);
+    return ListenGroup.fromJson(await jellyfinApi.getListenGroup(groupId) as Map<String, dynamic>);
+  }
+
+  Future<ListenGroup> joinListenGroup(String groupId) async {
+    assert(_verifyCallable());
+    return ListenGroup.fromJson(
+      await jellyfinApi.listenGroupCommand(groupId, "Join", const {}) as Map<String, dynamic>,
+    );
+  }
+
+  Future<void> listenGroupCommand(String groupId, String command, [Map<String, dynamic> body = const {}]) async {
+    assert(_verifyCallable());
+    await jellyfinApi.listenGroupCommand(groupId, command, body);
+  }
+
+  Future<ServerUtcTime> getUtcTime() async {
+    assert(_verifyCallable());
+    return ServerUtcTime.fromJson(await jellyfinApi.getUtcTime() as Map<String, dynamic>);
   }
 
   /// Tells the Jellyfin server that playback has started
